@@ -1,0 +1,44 @@
+[
+  {
+    "decision": {
+      "admitted": true,
+      "band_bps": 50,
+      "deviation_bps": 15,
+      "max_age_sec": 600,
+      "pair": "BTC/USD",
+      "reason": "",
+      "sources": {
+        "bitstamp": {
+          "price": 45398360000,
+          "timestamp": 1797948970
+        },
+        "coingecko": {
+          "price": 45327000000,
+          "timestamp": 1797948893
+        }
+      }
+    },
+    "number": 1
+  },
+  {
+    "decision": {
+      "admitted": false,
+      "band_bps": 1,
+      "deviation_bps": 15,
+      "max_age_sec": 600,
+      "pair": "BTC/USD",
+      "reason": "band_exceeded",
+      "sources": {
+        "bitstamp": {
+          "price": 45398360000,
+          "timestamp": 1797948970
+        },
+        "coingecko": {
+          "price": 45327000000,
+          "timestamp": 1797948893
+        }
+      }
+    },
+    "number": 1
+  }
+]

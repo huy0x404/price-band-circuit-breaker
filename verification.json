@@ -1,0 +1,58 @@
+{
+  "source_sha256": "42e152a7cf781b7149e14ca3e66f431504ea780898815020724fb86f25c7a03b",
+  "local": {
+    "direct_mode_tests_passed": 23,
+    "direct_mode_tests_failed": 0,
+    "test_command": "GENVM_VERSION=v0.6.0-rc19 python -m pytest -q",
+    "genvm_validation": "Contract loaded and executed by GenVM v0.6.0-rc19 in 23 Direct Mode tests",
+    "sdk_bundle": "v0.6.0-rc19",
+    "genlayer_test": "0.30.2",
+    "genlayer_py": "0.19.2",
+    "python": "3.12.10"
+  },
+  "live_feed_replay": {
+    "command": "GENVM_VERSION=v0.6.0-rc19 python scripts/replay_feeds.py",
+    "sources": [
+      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_last_updated_at=true",
+      "https://www.bitstamp.net/api/v2/ticker/btcusd/"
+    ],
+    "observed_deviation_bps": 15,
+    "validators_agreed": true,
+    "receipts": [
+      {
+        "number": 1,
+        "policy": {"pair": "BTC/USD", "band_bps": 50, "max_age_sec": 600},
+        "decision": {
+          "admitted": true,
+          "band_bps": 50,
+          "deviation_bps": 15,
+          "max_age_sec": 600,
+          "pair": "BTC/USD",
+          "reason": "",
+          "sources": {
+            "bitstamp": {"price": 45398360000, "timestamp": 1797948970},
+            "coingecko": {"price": 45327000000, "timestamp": 1797948893}
+          }
+        }
+      },
+      {
+        "number": 1,
+        "policy": {"pair": "BTC/USD", "band_bps": 1, "max_age_sec": 600},
+        "decision": {
+          "admitted": false,
+          "band_bps": 1,
+          "deviation_bps": 15,
+          "max_age_sec": 600,
+          "pair": "BTC/USD",
+          "reason": "band_exceeded",
+          "sources": {
+            "bitstamp": {"price": 45398360000, "timestamp": 1797948970},
+            "coingecko": {"price": 45327000000, "timestamp": 1797948893}
+          }
+        }
+      }
+    ],
+    "full_output": "evidence/replay_output.json"
+  },
+  "studio_dev_finalized_report": "not yet deployed; see evidence/local-verification.md"
+}
