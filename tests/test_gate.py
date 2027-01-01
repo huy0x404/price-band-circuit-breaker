@@ -119,6 +119,45 @@ def test_validator_rejects_inconsistent_deviation(node):
     assert vm.run_validator(leader_result=dump(bad)) is False
 
 
+def test_validator_recomputes_admission_from_proposed_prices(node):
+    # Exact steward scenario: band 50 bps, validator sees 100/99.50 (50 bps,
+    # admitted). A proposal of 100/99.40 (60 bps) is within the 10 bps tick
+    # tolerance but its own prices breach the band, so it must be rejected.
+    vm, c = node
+    feed(vm, *fixture(price="100.00", stamp="99.50"))
+    c.attest()
+    bad = {
+        "pair": "BTC/USD",
+        "band_bps": 50,
+        "max_age_sec": 600,
+        "sources": {
+            "coingecko": {"price": 100_000_000, "timestamp": TS},
+            "bitstamp": {"price": 99_400_000, "timestamp": TS + 30},
+        },
+        "deviation_bps": 60,
+        "admitted": True,
+        "reason": "",
+    }
+    assert vm.run_validator(leader_result=dump(bad)) is False
+    bad["admitted"] = False
+    bad["reason"] = "band_exceeded"
+    assert vm.run_validator(leader_result=dump(bad)) is True
+
+
+def test_validator_recomputes_reason_from_proposed_timestamps(node):
+    vm, c = node
+    # Both leader and validator observe a stale 900 s timestamp skew.
+    feed(vm, *fixture(stamp_ts=TS + 900))
+    c.attest()
+    bad = json.loads(dump(json.loads(c.attestation(1))["decision"]))
+    bad["admitted"] = True
+    bad["reason"] = ""
+    assert vm.run_validator(leader_result=dump(bad)) is False
+    bad["admitted"] = False
+    bad["reason"] = "stale_feed"
+    assert vm.run_validator(leader_result=dump(bad)) is True
+
+
 def test_validator_rejects_stale_timestamps(node):
     vm, c = node
     feed(vm, *fixture())

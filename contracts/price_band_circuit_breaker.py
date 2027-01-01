@@ -87,6 +87,19 @@ def deviation_bps(a: int, b: int) -> int:
     return (abs(a - b) * 10_000) // high
 
 
+def derive(p1: int, p2: int, t1: int, t2: int, band_bps: int, max_age_sec: int) -> tuple:
+    # Single source of truth for every policy-dependent verdict field.
+    dev = deviation_bps(p1, p2)
+    reasons = []
+    if p1 <= 0 or p2 <= 0:
+        reasons.append("nonpositive_price")
+    if dev > band_bps:
+        reasons.append("band_exceeded")
+    if abs(t1 - t2) > max_age_sec:
+        reasons.append("stale_feed")
+    return dev, len(reasons) == 0, (reasons[0] if reasons else "")
+
+
 def observe(pair: str, band_bps: int, max_age_sec: int) -> str:
     coin_id, stamp_pair = FEEDS[pair]
     g_doc, g_raw = read_json(f"https://api.coingecko.com/api/v3/simple/price?ids={coin_id}&vs_currencies=usd&include_last_updated_at=true")
@@ -97,22 +110,15 @@ def observe(pair: str, band_bps: int, max_age_sec: int) -> str:
     }
     p1, p2 = sources["coingecko"]["price"], sources["bitstamp"]["price"]
     t1, t2 = sources["coingecko"]["timestamp"], sources["bitstamp"]["timestamp"]
-    dev = deviation_bps(p1, p2)
-    reasons = []
-    if p1 <= 0 or p2 <= 0:
-        reasons.append("nonpositive_price")
-    if dev > band_bps:
-        reasons.append("band_exceeded")
-    if abs(t1 - t2) > max_age_sec:
-        reasons.append("stale_feed")
+    dev, admitted, reason = derive(p1, p2, t1, t2, band_bps, max_age_sec)
     return dump({
         "pair": pair,
         "band_bps": band_bps,
         "max_age_sec": max_age_sec,
         "sources": sources,
         "deviation_bps": dev,
-        "admitted": len(reasons) == 0,
-        "reason": reasons[0] if reasons else "",
+        "admitted": admitted,
+        "reason": reason,
     })
 
 
@@ -124,10 +130,11 @@ def close(a: int, b: int, tolerance_bps: int) -> bool:
 
 
 def equivalent(expected: str, proposed: str) -> bool:
-    # Tolerance-based equivalence: live prices tick between validator calls.
-    # The proposed prices must stay within TOLERANCE_BPS of this validator's
-    # independent observation, timestamps must stay within the freshness
-    # window, and the claimed deviation must be arithmetically consistent.
+    # Two-stage check. First, the proposed raw observations must be close
+    # enough to this validator's independent observation to accept honest
+    # ticks. Second, EVERY derived field (deviation, admission, reason) is
+    # recomputed from the PROPOSED prices, timestamps and policy, and must
+    # match the proposal exactly. Tolerance never relaxes the admission rule.
     try:
         own, prop = json.loads(expected), json.loads(proposed)
     except Exception:
@@ -136,7 +143,7 @@ def equivalent(expected: str, proposed: str) -> bool:
         return False
     if sorted(own.keys()) != sorted(FIELDS) or sorted(prop.keys()) != sorted(FIELDS):
         return False
-    for key in ["pair", "band_bps", "max_age_sec", "admitted", "reason"]:
+    for key in ["pair", "band_bps", "max_age_sec"]:
         if own[key] != prop[key]:
             return False
     os_, ps_ = own["sources"], prop["sources"]
@@ -150,6 +157,8 @@ def equivalent(expected: str, proposed: str) -> bool:
             return False
         if sorted(x.keys()) != sorted(SOURCE_FIELDS) or sorted(y.keys()) != sorted(SOURCE_FIELDS):
             return False
+        if type(x["price"]) is not int or type(x["timestamp"]) is not int:
+            return False
         if type(y["price"]) is not int or type(y["timestamp"]) is not int:
             return False
         if not close(x["price"], y["price"], TOLERANCE_BPS):
@@ -157,11 +166,9 @@ def equivalent(expected: str, proposed: str) -> bool:
         if abs(x["timestamp"] - y["timestamp"]) > own["max_age_sec"]:
             return False
     p1, p2 = ps_["coingecko"]["price"], ps_["bitstamp"]["price"]
-    if p1 < 0 or p2 < 0:
-        return False
-    if type(prop["deviation_bps"]) is not int:
-        return False
-    return abs(prop["deviation_bps"] - deviation_bps(p1, p2)) <= 1
+    t1, t2 = ps_["coingecko"]["timestamp"], ps_["bitstamp"]["timestamp"]
+    dev, admitted, reason = derive(p1, p2, t1, t2, own["band_bps"], own["max_age_sec"])
+    return prop["deviation_bps"] == dev and prop["admitted"] == admitted and prop["reason"] == reason
 
 
 class PriceBandCircuitBreaker(gl.contract.Contract):

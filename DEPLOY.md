@@ -28,5 +28,5 @@ Keep `fee_value`, `salt_nonce`, `user_value` and `valid_until` as they are. Afte
 
 1. Call `policy()` and confirm `pair`, `band_bps`, `max_age_sec` and the owner address.
 2. Call `attest()` from the owner wallet. With the default 50 bps policy expect `admitted: true`.
-3. Deploy a second instance with `{"args":["BTC/USD",1,600]}` and call `attest()`. In normal market conditions expect `admitted: false`, `reason: "band_exceeded"`, with `current()` unchanged on the first instance.
+3. Deploy a second instance with `{"args":["BTC/USD",1,600]}` and call `attest()`. Expect `reason: "band_exceeded"` whenever the live feeds differ by more than 1 bp (otherwise `admitted: true` — the verdict is always recomputed from the observed prices).
 4. Send the deployment and attestation hashes back to record on-chain evidence.

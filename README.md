@@ -12,7 +12,7 @@ At deployment the owner fixes one of three supported pairs (`BTC/USD`, `ETH/USD`
 
 A verdict is `admitted` only when both prices are positive, `deviation_bps <= band_bps`, and the two feed timestamps are within `max_age_sec`. Otherwise the first reason — `band_exceeded`, `stale_feed`, or `nonpositive_price` — is recorded as an auditable negative verdict. Network failure, malformed JSON, duplicate keys, bad decimals, or bad timestamps revert atomically with no receipt.
 
-Validators independently query both feeds and recompute the verdict. The equivalence function is **not exact equality**: a proposed price must be within 10 bps of the validator's own observation, timestamps within the freshness window, the claimed deviation must agree with the claimed prices (±1 bps rounding), and the flags/reason/policy must match. This tolerates live ticks while rejecting a fabricated price.
+Validators independently query both feeds in a **two-stage equivalence check**. First, the proposed raw prices must be within 10 bps of the validator's own observation and the timestamps within the freshness window, so honest ticks between validators do not break consensus. Second — and crucially — **every policy-dependent field (`deviation_bps`, `admitted`, `reason`) is recomputed from the proposed prices, timestamps and policy** by the same `derive()` function the leader uses, and must match the proposal exactly. A proposal cannot hide a band breach inside the tick tolerance: if its own prices exceed the configured band, the recomputed verdict is `band_exceeded` and the proposal is rejected.
 
 ## State and calls
 
@@ -61,7 +61,7 @@ $env:GENVM_VERSION="v0.6.0-rc19"; .\.venv\Scripts\python.exe scripts/replay_feed
 
 On macOS/Linux use `python3.12 -m venv .venv`, `source .venv/bin/activate` and normal shell exports.
 
-The replay downloads live BTC/USD responses from both feeds, verifies consensus on a 50 bps policy (admitted), then shows a 1 bps policy tripping `band_exceeded` on the same real data. Output is saved to `evidence/replay_output.json`.
+The replay downloads live BTC/USD responses from both feeds, verifies consensus on a 50 bps policy and a 1 bps policy on the same real snapshot, and reports the honest live verdict (which may be admitted when the feeds agree closely). `band_exceeded` and `stale_feed` are covered deterministically in the Direct Mode suite. Output is saved to `evidence/replay_output.json`.
 
 ## Layout
 

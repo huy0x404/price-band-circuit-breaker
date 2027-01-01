@@ -1,10 +1,10 @@
 {
-  "source_sha256": "42e152a7cf781b7149e14ca3e66f431504ea780898815020724fb86f25c7a03b",
+  "source_sha256": "1915f0fcc1af211a4810afcdbc2638645b1ce499a9b871c22671b0b3288779c5",
   "local": {
-    "direct_mode_tests_passed": 23,
+    "direct_mode_tests_passed": 25,
     "direct_mode_tests_failed": 0,
     "test_command": "GENVM_VERSION=v0.6.0-rc19 python -m pytest -q",
-    "genvm_validation": "Contract loaded and executed by GenVM v0.6.0-rc19 in 23 Direct Mode tests",
+    "genvm_validation": "Contract loaded and executed by GenVM v0.6.0-rc19 in 25 Direct Mode tests",
     "sdk_bundle": "v0.6.0-rc19",
     "genlayer_test": "0.30.2",
     "genlayer_py": "0.19.2",
@@ -16,7 +16,7 @@
       "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_last_updated_at=true",
       "https://www.bitstamp.net/api/v2/ticker/btcusd/"
     ],
-    "observed_deviation_bps": 15,
+    "observed_deviation_bps": 0,
     "validators_agreed": true,
     "receipts": [
       {
@@ -30,8 +30,8 @@
           "pair": "BTC/USD",
           "reason": "",
           "sources": {
-            "bitstamp": {"price": 45398360000, "timestamp": 1797948970},
-            "coingecko": {"price": 45327000000, "timestamp": 1797948893}
+            "bitstamp": {"price": 49457700000, "timestamp": 1798795687},
+            "coingecko": {"price": 49455000000, "timestamp": 1798795649}
           }
         }
       },
@@ -39,15 +39,15 @@
         "number": 1,
         "policy": {"pair": "BTC/USD", "band_bps": 1, "max_age_sec": 600},
         "decision": {
-          "admitted": false,
+          "admitted": true,
           "band_bps": 1,
-          "deviation_bps": 15,
+          "deviation_bps": 0,
           "max_age_sec": 600,
           "pair": "BTC/USD",
-          "reason": "band_exceeded",
+          "reason": "",
           "sources": {
-            "bitstamp": {"price": 45398360000, "timestamp": 1797948970},
-            "coingecko": {"price": 45327000000, "timestamp": 1797948893}
+            "bitstamp": {"price": 49457700000, "timestamp": 1798795687},
+            "coingecko": {"price": 49455000000, "timestamp": 1798795649}
           }
         }
       }
